@@ -1,0 +1,126 @@
+<mujoco model="soma_so101_marble_game">
+  <include file="so101_new_calib_camera.xml"/>
+
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast" cone="elliptic" impratio="20"/>
+
+  <visual>
+    <global offwidth="640" offheight="480" azimuth="145" elevation="-26"/>
+    <quality shadowsize="1536" offsamples="4"/>
+    <map znear="0.005" zfar="12"/>
+    <headlight diffuse="0.24 0.25 0.28" ambient="0.24 0.26 0.30" specular="0.10 0.10 0.10"/>
+    <rgba haze="0.06 0.09 0.14 1"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.12 0.12 0.12" rgb2="0.055 0.055 0.055" width="256" height="512"/>
+    <texture type="2d" name="desk_grid" builtin="checker" mark="edge"
+             rgb1="0.155 0.155 0.155" rgb2="0.138 0.138 0.138" markrgb="0.245 0.245 0.245"
+             width="256" height="256"/>
+    <material name="desk_mat" texture="desk_grid" texuniform="true" texrepeat="6 6" reflectance="0" specular="0.15"/>
+
+    <material name="mat_tray_floor" rgba="0.15 0.19 0.26 1" specular="0.20" shininess="0.30"/>
+    <material name="mat_tray_wall" rgba="0.92 0.62 0.12 0.96" specular="0.35" shininess="0.50"/>
+
+    <material name="mat_green_box_floor" rgba="0.07 0.42 0.21 1" specular="0.20" shininess="0.30"/>
+    <material name="mat_green_box_wall" rgba="0.13 0.77 0.37 0.94" specular="0.30" shininess="0.45"/>
+
+    <material name="mat_blue_box_floor" rgba="0.09 0.22 0.52 1" specular="0.20" shininess="0.30"/>
+    <material name="mat_blue_box_wall" rgba="0.23 0.51 0.96 0.94" specular="0.30" shininess="0.45"/>
+
+    <material name="mat_green_ball" rgba="0.13 0.77 0.37 1" specular="0.75" shininess="0.85"/>
+    <material name="mat_blue_ball" rgba="0.23 0.51 0.96 1" specular="0.75" shininess="0.85"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0.62 -0.25 1.3" dir="-0.42 0.22 -1" diffuse="0.69 0.66 0.62" specular="0.35 0.35 0.35" directional="true"/>
+    <light castshadow="false" pos="-0.5 0.5 1.1" dir="0.3 -0.3 -0.8" diffuse="0.21 0.25 0.34" specular="0.15 0.15 0.18" directional="true"/>
+
+    <!-- Desk tabletop plane -->
+    <geom name="table_floor" type="plane" size="1.5 1.5 0.05" pos="0 0 0"
+          material="desk_mat" friction="1.2 0.02 0.002" contype="1" conaffinity="1"/>
+
+    <!-- Overview & top-down cameras framing SO-101 arm + marble_tray + green_box + blue_box -->
+    <camera name="sim_overview" pos="0.674 -0.602 0.54" xyaxes="0.739342 0.673330 0 -0.365734 0.401590 0.839622" fovy="42"/>
+    <camera name="sim_top" pos="0.22 0.0 0.86" xyaxes="0 1 0 -1 0 0" fovy="52"/>
+
+    <!-- Source Tray (amber/slate walled box, inner span 116mm) -->
+    <body name="marble_tray" pos="0.245 0.0 0.0">
+      <geom name="tray_floor" type="box" size="0.064 0.064 0.002" pos="0 0 0.002"
+            material="mat_tray_floor" friction="1.6 0.06 0.015"/>
+      <geom name="tray_wall_px" type="box" size="0.002 0.062 0.011" pos="0.060 0 0.011"
+            material="mat_tray_wall" friction="1.2 0.02 0.002"/>
+      <geom name="tray_wall_nx" type="box" size="0.002 0.062 0.011" pos="-0.060 0 0.011"
+            material="mat_tray_wall" friction="1.2 0.02 0.002"/>
+      <geom name="tray_wall_py" type="box" size="0.058 0.002 0.011" pos="0 0.060 0.011"
+            material="mat_tray_wall" friction="1.2 0.02 0.002"/>
+      <geom name="tray_wall_ny" type="box" size="0.058 0.002 0.011" pos="0 -0.060 0.011"
+            material="mat_tray_wall" friction="1.2 0.02 0.002"/>
+    </body>
+
+    <!-- Green Target Box (static emerald walled box, inner span 96mm) -->
+    <body name="green_box" pos="0.185 0.185 0.0">
+      <geom name="green_box_floor" type="box" size="0.054 0.054 0.003" pos="0 0 0.003"
+            material="mat_green_box_floor" friction="1.6 0.06 0.015"/>
+      <geom name="green_box_wall_px" type="box" size="0.002 0.052 0.014" pos="0.050 0 0.014"
+            material="mat_green_box_wall" friction="1.2 0.02 0.002"/>
+      <geom name="green_box_wall_nx" type="box" size="0.002 0.052 0.014" pos="-0.050 0 0.014"
+            material="mat_green_box_wall" friction="1.2 0.02 0.002"/>
+      <geom name="green_box_wall_py" type="box" size="0.048 0.002 0.014" pos="0 0.050 0.014"
+            material="mat_green_box_wall" friction="1.2 0.02 0.002"/>
+      <geom name="green_box_wall_ny" type="box" size="0.048 0.002 0.014" pos="0 -0.050 0.014"
+            material="mat_green_box_wall" friction="1.2 0.02 0.002"/>
+    </body>
+
+    <!-- Blue Target Box (static royal-blue walled box, inner span 96mm) -->
+    <body name="blue_box" pos="0.185 -0.185 0.0">
+      <geom name="blue_box_floor" type="box" size="0.054 0.054 0.003" pos="0 0 0.003"
+            material="mat_blue_box_floor" friction="1.6 0.06 0.015"/>
+      <geom name="blue_box_wall_px" type="box" size="0.002 0.052 0.014" pos="0.050 0 0.014"
+            material="mat_blue_box_wall" friction="1.2 0.02 0.002"/>
+      <geom name="blue_box_wall_nx" type="box" size="0.002 0.052 0.014" pos="-0.050 0 0.014"
+            material="mat_blue_box_wall" friction="1.2 0.02 0.002"/>
+      <geom name="blue_box_wall_py" type="box" size="0.048 0.002 0.014" pos="0 0.050 0.014"
+            material="mat_blue_box_wall" friction="1.2 0.02 0.002"/>
+      <geom name="blue_box_wall_ny" type="box" size="0.048 0.002 0.014" pos="0 -0.050 0.014"
+            material="mat_blue_box_wall" friction="1.2 0.02 0.002"/>
+    </body>
+
+    <!-- 6 Freejoint Rigid-Body Marbles (spaced >= 35mm apart to avoid initial overlap pops) -->
+    <body name="green_ball_1" pos="0.212 0.030 0.019">
+      <freejoint name="green_ball_1_free"/>
+      <geom name="green_ball_1_geom" type="sphere" size="0.015" mass="0.020" condim="6" priority="1" contype="4" conaffinity="7"
+            material="mat_green_ball" friction="0.4 0.001 0.0003" solref="0.005 1" solimp="0.9 0.95 0.001"/>
+    </body>
+
+    <body name="green_ball_2" pos="0.247 -0.030 0.019">
+      <freejoint name="green_ball_2_free"/>
+      <geom name="green_ball_2_geom" type="sphere" size="0.015" mass="0.020" condim="6" priority="1" contype="4" conaffinity="7"
+            material="mat_green_ball" friction="0.4 0.001 0.0003" solref="0.005 1" solimp="0.9 0.95 0.001"/>
+    </body>
+
+    <body name="green_ball_3" pos="0.282 0.022 0.019">
+      <freejoint name="green_ball_3_free"/>
+      <geom name="green_ball_3_geom" type="sphere" size="0.015" mass="0.020" condim="6" priority="1" contype="4" conaffinity="7"
+            material="mat_green_ball" friction="0.4 0.001 0.0003" solref="0.005 1" solimp="0.9 0.95 0.001"/>
+    </body>
+
+    <body name="blue_ball_1" pos="0.212 -0.030 0.019">
+      <freejoint name="blue_ball_1_free"/>
+      <geom name="blue_ball_1_geom" type="sphere" size="0.015" mass="0.020" condim="6" priority="1" contype="4" conaffinity="7"
+            material="mat_blue_ball" friction="0.4 0.001 0.0003" solref="0.005 1" solimp="0.9 0.95 0.001"/>
+    </body>
+
+    <body name="blue_ball_2" pos="0.247 0.030 0.019">
+      <freejoint name="blue_ball_2_free"/>
+      <geom name="blue_ball_2_geom" type="sphere" size="0.015" mass="0.020" condim="6" priority="1" contype="4" conaffinity="7"
+            material="mat_blue_ball" friction="0.4 0.001 0.0003" solref="0.005 1" solimp="0.9 0.95 0.001"/>
+    </body>
+
+    <body name="blue_ball_3" pos="0.282 -0.022 0.019">
+      <freejoint name="blue_ball_3_free"/>
+      <geom name="blue_ball_3_geom" type="sphere" size="0.015" mass="0.020" condim="6" priority="1" contype="4" conaffinity="7"
+            material="mat_blue_ball" friction="0.4 0.001 0.0003" solref="0.005 1" solimp="0.9 0.95 0.001"/>
+    </body>
+  </worldbody>
+
+</mujoco>

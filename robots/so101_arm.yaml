@@ -1,0 +1,431 @@
+id: so101_arm
+name: LeRobot SO-101 Arm (6-DOF)
+manufacturer: TheRobotStudio / Hugging Face LeRobot
+morphology: manipulator_arm
+summary: >-
+  Open-source 6-DOF desktop robotic manipulator arm (SO-ARM101) powered by six
+  Feetech STS3215 half-duplex serial bus smart servos (12-bit encoders, 7.4V).
+  Bolted to a stationary workbench with ~410mm reach radius, hinged jaw gripper,
+  and wrist-mounted RGB camera. Authentic geometry and joint limits derived from
+  TheRobotStudio/SO-ARM100 so101_new_calib.urdf.
+dimensions_mm: [140.0, 140.0, 410.0]
+total_mass_kg: 0.72
+root_link: base_link
+
+links:
+  - name: base_link
+    mass_kg: 0.147
+    com_offset_xyz: [0.014, 0.0, 0.033]
+    length_m: 0.062
+    radius_m: 0.056
+    role: chassis
+    color_hint: "#facc15"
+    foot_polygon_xy:
+      - [-0.07, -0.07]
+      - [0.07, -0.07]
+      - [0.07, 0.07]
+      - [-0.07, 0.07]
+
+  - name: shoulder_link
+    mass_kg: 0.100
+    com_offset_xyz: [0.015, 0.0, 0.025]
+    length_m: 0.054
+    radius_m: 0.028
+    role: torso
+    color_hint: "#1e293b"
+
+  - name: upper_arm_link
+    mass_kg: 0.103
+    com_offset_xyz: [0.0, 0.0, 0.058]
+    length_m: 0.116
+    radius_m: 0.022
+    role: limb
+    color_hint: "#facc15"
+
+  - name: lower_arm_link
+    mass_kg: 0.104
+    com_offset_xyz: [0.0, 0.0, 0.067]
+    length_m: 0.135
+    radius_m: 0.020
+    role: limb
+    color_hint: "#facc15"
+
+  - name: wrist_link
+    mass_kg: 0.079
+    com_offset_xyz: [0.0, 0.0, 0.030]
+    length_m: 0.061
+    radius_m: 0.019
+    role: limb
+    color_hint: "#1e293b"
+
+  - name: gripper_link
+    mass_kg: 0.087
+    com_offset_xyz: [0.0, 0.0, 0.042]
+    length_m: 0.072
+    radius_m: 0.020
+    role: gripper
+    color_hint: "#eab308"
+
+  - name: moving_jaw_link
+    mass_kg: 0.012
+    com_offset_xyz: [0.0, 0.0, 0.016]
+    length_m: 0.036
+    radius_m: 0.011
+    role: gripper
+    color_hint: "#1e293b"
+
+  - name: gripper_tcp
+    mass_kg: 0.001
+    com_offset_xyz: [0.0, 0.0, 0.0]
+    length_m: 0.012
+    radius_m: 0.009
+    role: end_effector
+    color_hint: "#22d3ee"
+
+joints:
+  - name: shoulder_pan
+    hardware_id: 1
+    group: arm
+    parent_link: base_link
+    child_link: shoulder_link
+    origin_xyz: [0.039, 0.0, 0.062]
+    axis: [0.0, 0.0, 1.0]
+    joint_type: revolute
+    min_deg: -110.0
+    max_deg: 110.0
+    safe_min_deg: -105.0
+    safe_max_deg: 105.0
+    home_deg: 0.0
+    direction: 1.0
+    max_speed_deg_s: 150.0
+    unit: deg
+    description: >-
+      Base turret yaw (Feetech ID 1). 0° faces +X forward; positive turns arm
+      left (+Y), negative turns arm right (-Y).
+
+  - name: shoulder_lift
+    hardware_id: 2
+    group: arm
+    parent_link: shoulder_link
+    child_link: upper_arm_link
+    origin_xyz: [0.030, 0.0, 0.054]
+    axis: [0.0, 1.0, 0.0]
+    joint_type: revolute
+    min_deg: -100.0
+    max_deg: 100.0
+    safe_min_deg: -95.0
+    safe_max_deg: 95.0
+    home_deg: -40.0
+    direction: 1.0
+    max_speed_deg_s: 120.0
+    unit: deg
+    description: >-
+      Shoulder pitch (Feetech ID 2). 0° is straight up; positive tilts upper arm
+      forward toward the tabletop (+X), negative leans back.
+
+  - name: elbow_flex
+    hardware_id: 3
+    group: arm
+    parent_link: upper_arm_link
+    child_link: lower_arm_link
+    origin_xyz: [0.0, 0.0, 0.116]
+    axis: [0.0, 1.0, 0.0]
+    joint_type: revolute
+    min_deg: -96.8
+    max_deg: 96.8
+    safe_min_deg: -92.0
+    safe_max_deg: 92.0
+    home_deg: 20.0
+    direction: 1.0
+    max_speed_deg_s: 130.0
+    unit: deg
+    description: >-
+      Elbow pitch (Feetech ID 3). Positive flexes lower arm forward and down
+      relative to upper arm; negative extends back.
+
+  - name: wrist_flex
+    hardware_id: 4
+    group: arm
+    parent_link: lower_arm_link
+    child_link: wrist_link
+    origin_xyz: [0.0, 0.0, 0.135]
+    axis: [0.0, 1.0, 0.0]
+    joint_type: revolute
+    min_deg: -95.0
+    max_deg: 95.0
+    safe_min_deg: -90.0
+    safe_max_deg: 90.0
+    home_deg: 45.0
+    direction: 1.0
+    max_speed_deg_s: 160.0
+    unit: deg
+    description: >-
+      Wrist pitch (Feetech ID 4). Positive bends gripper downward toward the
+      tabletop for top-down picks; negative tilts gripper upward.
+
+  - name: wrist_roll
+    hardware_id: 5
+    group: arm
+    parent_link: wrist_link
+    child_link: gripper_link
+    origin_xyz: [0.0, 0.0, 0.061]
+    axis: [0.0, 0.0, 1.0]
+    joint_type: revolute
+    min_deg: -157.0
+    max_deg: 162.0
+    safe_min_deg: -150.0
+    safe_max_deg: 155.0
+    home_deg: 0.0
+    direction: 1.0
+    max_speed_deg_s: 180.0
+    unit: deg
+    description: >-
+      Wrist roll (Feetech ID 5). Rotates gripper jaws around forearm axis.
+
+  - name: gripper
+    hardware_id: 6
+    group: gripper
+    parent_link: gripper_link
+    child_link: moving_jaw_link
+    origin_xyz: [0.0, 0.014, 0.072]
+    axis: [1.0, 0.0, 0.0]
+    joint_type: revolute
+    min_deg: -10.0
+    max_deg: 100.0
+    safe_min_deg: 0.0
+    safe_max_deg: 95.0
+    home_deg: 55.0
+    direction: 1.0
+    max_speed_deg_s: 160.0
+    unit: deg
+    description: >-
+      Hinged moving jaw angle (Feetech ID 6). 0° is fully closed (grasp);
+      95° is wide open (release).
+
+  - name: gripper_frame_joint
+    hardware_id: 0
+    group: structure
+    parent_link: gripper_link
+    child_link: gripper_tcp
+    origin_xyz: [0.0, 0.0, 0.098]
+    axis: [0.0, 0.0, 1.0]
+    joint_type: fixed
+    description: Fixed tool-center-point (TCP) between gripper jaws.
+
+sensors:
+  - name: wrist_camera
+    sensor_type: rgb_camera
+    available: true
+    notes: >-
+      Compact wrist-mounted RGB camera for locating tabletop objects. Toggle
+      offline in SOMA Studio to see workspace perception & inspect_workspace
+      dynamically vanish from the agent's MCP tool list.
+
+  - name: sts3215_bus_telemetry
+    sensor_type: joint_encoder_load
+    available: true
+    notes: >-
+      Half-duplex Feetech STS3215 servo feedback: 12-bit position ticks (0–4095),
+      load torque %, temperature (°C), and supply voltage (7.4V).
+
+affordances:
+  - name: cartesian_reach
+    category: manipulation
+    description: Solve 3D damped-least-squares IK and position the gripper TCP anywhere inside the 410mm reach envelope above the tabletop.
+    required_joint_groups: [arm]
+    min_battery_pct: 12
+    requires_balance: false
+
+  - name: object_grasping
+    category: manipulation
+    description: Open and close the hinged STS3215 gripper jaw (0° closed – 95° open) to grasp and release lightweight tabletop objects (<= 250g).
+    required_joint_groups: [gripper]
+    min_battery_pct: 12
+    requires_balance: false
+
+  - name: pick_and_place
+    category: manipulation
+    description: Execute validated multi-phase pick-and-place routines (hover, descend, grasp, lift, transit, release) across workspace objects.
+    required_joint_groups: [arm, gripper]
+    min_battery_pct: 12
+    requires_balance: false
+
+  - name: workspace_perception
+    category: perception
+    description: Inspect tabletop objects, colors, coordinates, and reachability using the wrist-mounted RGB camera.
+    required_sensors: [wrist_camera]
+    min_battery_pct: 5
+    requires_balance: false
+
+  - name: servo_telemetry
+    category: telemetry
+    description: Read live Feetech STS3215 bus position ticks, torque load, temperature, and bus voltage.
+    required_sensors: [sts3215_bus_telemetry]
+    min_battery_pct: 0
+    requires_balance: false
+
+non_capabilities:
+  - capability: locomotion
+    reason: The SO-101 base is bolted firmly to the workbench with no wheels or legs; cannot reach objects beyond its ~410mm arm envelope.
+    suggested_alternative: Only manipulate objects inside the green 410mm reachability ring or ask a human to slide distant items closer.
+  - capability: heavy_payload
+    reason: Feetech STS3215 hobby servos are rated for lightweight desktop objects (~250g max).
+    suggested_alternative: Stick to small cubes, blocks, foam parts, and lightweight tools.
+  - capability: audio_playback
+    reason: No onboard speaker or microphone is installed on the SO-101 arm.
+    suggested_alternative: Report status messages through the MCP client or SOMA Studio console.
+  - capability: bipedal_balance_walking
+    reason: Stationary desktop manipulator arm with zero leg joints.
+    suggested_alternative: Use cartesian_reach and pick_and_place within the tabletop workspace.
+
+default_workspace_objects:
+  - id: red_cube
+    label: Red Cube
+    shape: cube
+    position_xyz: [0.24, 0.09, 0.022]
+    size_m: [0.036, 0.036, 0.036]
+    color: "#ef4444"
+    graspable: true
+    held: false
+
+  - id: cyan_block
+    label: Cyan Block
+    shape: cube
+    position_xyz: [0.23, -0.07, 0.022]
+    size_m: [0.034, 0.034, 0.034]
+    color: "#06b6d4"
+    graspable: true
+    held: false
+
+  - id: green_bin
+    label: Green Drop Bin
+    shape: bin
+    position_xyz: [0.16, -0.20, 0.015]
+    size_m: [0.09, 0.09, 0.03]
+    color: "#22c55e"
+    graspable: false
+    held: false
+
+  - id: distant_mug
+    label: Purple Mug (Out of Reach)
+    shape: cup
+    position_xyz: [0.52, 0.06, 0.035]
+    size_m: [0.055, 0.055, 0.07]
+    color: "#a855f7"
+    graspable: true
+    held: false
+
+named_poses:
+  - name: home_ready
+    description: Balanced upright ready pose poised above the center of the workbench.
+    duration_ms: 600
+    tags: [neutral, reset, safe]
+    angles_deg:
+      shoulder_pan: 0
+      shoulder_lift: -40
+      elbow_flex: 20
+      wrist_flex: 45
+      wrist_roll: 0
+      gripper: 55
+
+  - name: camera_clear
+    description: Park to the side so the overhead camera can see the tray and both bins.
+    duration_ms: 900
+    tags: [park, vision]
+    angles_deg:
+      shoulder_pan: -85
+      shoulder_lift: -40
+      elbow_flex: 30
+      wrist_flex: 30
+      wrist_roll: 0
+      gripper: 55
+
+  - name: rest_tucked
+    description: Compact parked rest pose minimizing footprint on the desk.
+    duration_ms: 700
+    tags: [park, rest, safe]
+    angles_deg:
+      shoulder_pan: 0
+      shoulder_lift: -78
+      elbow_flex: 82
+      wrist_flex: 42
+      wrist_roll: 0
+      gripper: 15
+
+  - name: inspect_table
+    description: Elevated top-down camera inspection posture scanning the tabletop workspace.
+    duration_ms: 650
+    tags: [scan, vision, camera]
+    angles_deg:
+      shoulder_pan: 0
+      shoulder_lift: -18
+      elbow_flex: 28
+      wrist_flex: 62
+      wrist_roll: 0
+      gripper: 50
+
+  - name: reach_front
+    description: Extended reach posture hovering safely above the forward workspace center.
+    duration_ms: 700
+    tags: [reach, hover]
+    angles_deg:
+      shoulder_pan: 0
+      shoulder_lift: 12
+      elbow_flex: -12
+      wrist_flex: 35
+      wrist_roll: 0
+      gripper: 70
+
+  - name: reach_left
+    description: Turned left hovering over the red cube side of the workbench.
+    duration_ms: 650
+    tags: [reach, left]
+    angles_deg:
+      shoulder_pan: -25
+      shoulder_lift: 0
+      elbow_flex: 0
+      wrist_flex: 40
+      wrist_roll: 0
+      gripper: 70
+
+  - name: reach_right
+    description: Turned right hovering toward the green drop bin zone.
+    duration_ms: 650
+    tags: [reach, right]
+    angles_deg:
+      shoulder_pan: 42
+      shoulder_lift: 0
+      elbow_flex: 5
+      wrist_flex: 40
+      wrist_roll: 0
+      gripper: 70
+
+  - name: wave_hello
+    description: Expressive wrist greeting pose waving the gripper overhead.
+    duration_ms: 500
+    tags: [wave, greet, expression]
+    angles_deg:
+      shoulder_pan: 0
+      shoulder_lift: -68
+      elbow_flex: -22
+      wrist_flex: 10
+      wrist_roll: 65
+      gripper: 80
+
+safety:
+  require_balance_check: false
+  min_com_margin_mm: -100.0
+  enforce_table_clearance: true
+  table_min_z_m: 0.012
+  max_reach_m: 0.41
+  min_battery_pct: 12.0
+  max_joint_step_deg: 130.0
+  min_travel_ms: 180
+  allow_hardware_estop: true
+
+hardware:
+  protocol: feetech_sts3215
+  transports: [simulated, usb_serial]
+  usb_vid: 6790
+  usb_pids: [21971, 29987]
+  baud_rate: 1000000

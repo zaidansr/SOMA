@@ -1,0 +1,68 @@
+<mujoco model="soma_so101_scene">
+  <include file="so101_new_calib_camera.xml"/>
+
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast" cone="elliptic" impratio="20"/>
+
+  <visual>
+    <global offwidth="640" offheight="480" azimuth="145" elevation="-26"/>
+    <map znear="0.005" zfar="12"/>
+    <headlight diffuse="0.7 0.72 0.78" ambient="0.32 0.34 0.38" specular="0.25 0.25 0.25"/>
+    <rgba haze="0.06 0.09 0.14 1"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.12 0.12 0.12" rgb2="0.055 0.055 0.055" width="256" height="512"/>
+    <texture type="2d" name="desk_grid" builtin="checker" mark="edge"
+             rgb1="0.155 0.155 0.155" rgb2="0.138 0.138 0.138" markrgb="0.245 0.245 0.245"
+             width="256" height="256"/>
+    <material name="desk_mat" texture="desk_grid" texuniform="true" texrepeat="6 6" reflectance="0.08" specular="0.15"/>
+    <material name="mat_red" rgba="0.94 0.27 0.27 1" specular="0.35" shininess="0.5"/>
+    <material name="mat_cyan" rgba="0.04 0.71 0.83 1" specular="0.35" shininess="0.5"/>
+    <material name="mat_green" rgba="0.13 0.77 0.37 0.92" specular="0.25" shininess="0.4"/>
+    <material name="mat_purple" rgba="0.66 0.33 0.97 1" specular="0.35" shininess="0.5"/>
+    <material name="mat_ring" rgba="0.13 0.83 0.93 0.16" specular="0"/>
+    <material name="mat_ring_edge" rgba="0.13 0.83 0.93 0.75" specular="0"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0.4 -0.4 1.6" dir="-0.2 0.2 -1" diffuse="0.9 0.9 0.9" specular="0.3 0.3 0.3" directional="true"/>
+    <light pos="-0.5 0.5 1.0" dir="0.3 -0.3 -0.8" diffuse="0.35 0.42 0.55" directional="true"/>
+
+    <!-- Desk tabletop plane -->
+    <geom name="table_floor" type="plane" size="1.5 1.5 0.05" pos="0 0 0"
+          material="desk_mat" friction="1.2 0.02 0.002" contype="1" conaffinity="1"/>
+
+    <!-- Visual-only 410mm reach boundary disc centered on shoulder pivot -->
+    <geom name="reach_disc" type="cylinder" size="0.41 0.0005" pos="0.069 0 0.0006"
+          material="mat_ring" contype="0" conaffinity="0"/>
+
+    <!-- Overview & top-down studio cameras (xyaxes computed so -Z aims cleanly at center) -->
+    <camera name="sim_overview" pos="0.78 -0.68 0.56" xyaxes="0.73 0.68 0 -0.35 0.37 0.86" fovy="46"/>
+    <camera name="sim_top" pos="0.26 0.0 0.98" xyaxes="0 1 0 -1 0 0" fovy="52"/>
+
+    <!-- Graspable Red Cube (inside 410mm reach envelope) -->
+    <body name="red_cube" pos="0.24 0.09 0.018">
+      <freejoint name="red_cube_free"/>
+      <geom name="red_cube_geom" type="box" size="0.018 0.018 0.018" mass="0.035" contype="4" conaffinity="7" priority="1"
+            material="mat_red" friction="0.5 0.001 0.0003" solref="0.01 1"/>
+    </body>
+
+    <!-- Graspable Cyan Block (inside 410mm reach envelope) -->
+    <body name="cyan_block" pos="0.23 -0.07 0.017">
+      <freejoint name="cyan_block_free"/>
+      <geom name="cyan_block_geom" type="box" size="0.017 0.017 0.017" mass="0.035" contype="4" conaffinity="7" priority="1"
+            material="mat_cyan" friction="0.5 0.001 0.0003" solref="0.01 1"/>
+    </body>
+
+    <!-- Static Walled Green Drop Bin -->
+    <body name="green_bin" pos="0.18 -0.17 0.0">
+      <geom name="bin_floor" type="box" size="0.080 0.048 0.003" pos="0 0 0.003" material="mat_green" friction="1.4 0.02 0.002"/>
+      <geom name="bin_wall_px" type="box" size="0.004 0.048 0.016" pos="0.076 0 0.016" material="mat_green"/>
+      <geom name="bin_wall_nx" type="box" size="0.004 0.048 0.016" pos="-0.076 0 0.016" material="mat_green"/>
+      <geom name="bin_wall_py" type="box" size="0.080 0.004 0.016" pos="0 0.044 0.016" material="mat_green"/>
+      <geom name="bin_wall_ny" type="box" size="0.080 0.004 0.016" pos="0 -0.044 0.016" material="mat_green"/>
+    </body>
+
+      <geom name="divider" type="box" pos="0.18 -0.17 0.014" size="0.002 0.04 0.014" material="mat_green"/>
+  </worldbody>
+</mujoco>

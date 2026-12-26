@@ -1,0 +1,254 @@
+id: rover_2wd
+name: SOMA 2-WD Lidar Rover
+manufacturer: SOMA Reference Digital Twin
+morphology: differential_rover
+summary: >-
+  Differential-drive mobile exploration rover equipped with a 2D LiDAR scanner,
+  pan-tilt RGB camera mast, and ultrasonic cliff sensors. Demonstrates native
+  MCP adaptation: exposes drive_rover & read_environment_sensors while hiding
+  humanoid pose & gripper tools.
+dimensions_mm: [280.0, 230.0, 220.0]
+total_mass_kg: 3.4
+root_link: chassis
+
+links:
+  - name: chassis
+    mass_kg: 2.3
+    com_offset_xyz: [0.0, 0.0, 0.03]
+    length_m: 0.24
+    radius_m: 0.085
+    role: chassis
+    color_hint: "#facc15"
+    foot_polygon_xy:
+      - [-0.14, -0.115]
+      - [0.14, -0.115]
+      - [0.14, 0.115]
+      - [-0.14, 0.115]
+
+  - name: left_wheel_link
+    mass_kg: 0.35
+    com_offset_xyz: [0.0, 0.0, 0.0]
+    length_m: 0.045
+    radius_m: 0.055
+    role: wheel
+    color_hint: "#1e293b"
+
+  - name: right_wheel_link
+    mass_kg: 0.35
+    com_offset_xyz: [0.0, 0.0, 0.0]
+    length_m: 0.045
+    radius_m: 0.055
+    role: wheel
+    color_hint: "#1e293b"
+
+  - name: mast_base
+    mass_kg: 0.22
+    com_offset_xyz: [0.0, 0.0, 0.055]
+    length_m: 0.11
+    radius_m: 0.022
+    role: limb
+    color_hint: "#facc15"
+
+  - name: camera_head
+    mass_kg: 0.18
+    com_offset_xyz: [0.015, 0.0, 0.0]
+    length_m: 0.055
+    radius_m: 0.032
+    role: head
+    color_hint: "#22d3ee"
+
+joints:
+  - name: left_wheel
+    hardware_id: 1
+    group: drive
+    parent_link: chassis
+    child_link: left_wheel_link
+    origin_xyz: [0.0, 0.12, -0.025]
+    axis: [0.0, 1.0, 0.0]
+    joint_type: continuous
+    min_deg: -360
+    max_deg: 360
+    safe_min_deg: -360
+    safe_max_deg: 360
+    home_deg: 0
+    direction: 1.0
+    max_speed_deg_s: 360
+    description: Left drive wheel angle/velocity actuator.
+
+  - name: right_wheel
+    hardware_id: 2
+    group: drive
+    parent_link: chassis
+    child_link: right_wheel_link
+    origin_xyz: [0.0, -0.12, -0.025]
+    axis: [0.0, 1.0, 0.0]
+    joint_type: continuous
+    min_deg: -360
+    max_deg: 360
+    safe_min_deg: -360
+    safe_max_deg: 360
+    home_deg: 0
+    direction: 1.0
+    max_speed_deg_s: 360
+    description: Right drive wheel angle/velocity actuator.
+
+  - name: mast_pan
+    hardware_id: 3
+    group: camera_mast
+    parent_link: chassis
+    child_link: mast_base
+    origin_xyz: [0.04, 0.0, 0.08]
+    axis: [0.0, 0.0, 1.0]
+    joint_type: revolute
+    min_deg: -135
+    max_deg: 135
+    safe_min_deg: -120
+    safe_max_deg: 120
+    home_deg: 0
+    direction: 1.0
+    max_speed_deg_s: 150
+    description: Pans the camera mast left (+deg) or right (-deg).
+
+  - name: mast_tilt
+    hardware_id: 4
+    group: camera_mast
+    parent_link: mast_base
+    child_link: camera_head
+    origin_xyz: [0.0, 0.0, 0.11]
+    axis: [0.0, 1.0, 0.0]
+    joint_type: revolute
+    min_deg: -45
+    max_deg: 60
+    safe_min_deg: -35
+    safe_max_deg: 50
+    home_deg: 0
+    direction: 1.0
+    max_speed_deg_s: 120
+    description: Tilts the camera head down (+deg) or up (-deg).
+
+sensors:
+  - name: lidar_2d
+    sensor_type: lidar_2d
+    available: true
+    notes: 360-degree planar distance scanner (range 0.12m–6.0m).
+  - name: rgb_camera
+    sensor_type: rgb_camera
+    available: true
+    notes: Mounted on pan-tilt mast; reports simulated scene sector detections.
+  - name: ultrasonic_cliff
+    sensor_type: cliff_ultrasonic
+    available: true
+    notes: Downward-facing drop-off sensor at the front bumper.
+  - name: rover_battery
+    sensor_type: battery
+    available: true
+    notes: 3S LiPo battery state-of-charge telemetry.
+
+affordances:
+  - name: planar_navigation
+    category: locomotion
+    description: Drive forward, reverse, and turn in place using differential wheel velocity control.
+    required_joint_groups: [drive]
+    min_battery_pct: 15
+    requires_balance: false
+
+  - name: environment_perception
+    category: perception
+    description: Read 2D LiDAR distance sectors, cliff clearance, and camera FOV summary.
+    required_sensors: [lidar_2d, rgb_camera]
+    min_battery_pct: 10
+    requires_balance: false
+
+  - name: obstacle_avoidance
+    category: locomotion
+    description: Refuse forward motion if a LiDAR obstacle or cliff drop is detected ahead.
+    required_joint_groups: [drive]
+    required_sensors: [lidar_2d, ultrasonic_cliff]
+    min_battery_pct: 15
+    requires_balance: false
+
+  - name: camera_pan_tilt
+    category: perception
+    description: Aim the mast camera left/right/up/down to inspect surroundings.
+    required_joint_groups: [camera_mast]
+    required_sensors: [rgb_camera]
+    min_battery_pct: 10
+    requires_balance: false
+
+  - name: bumper_pushing
+    category: manipulation
+    description: Push and shove lightweight floor objects (cubes, blocks) into target zones using the front yellow bumper cradle.
+    required_joint_groups: [drive]
+    min_battery_pct: 15
+    requires_balance: false
+
+  - name: battery_telemetry
+    category: telemetry
+    description: Query LiPo charge percentage.
+    required_sensors: [rover_battery]
+    min_battery_pct: 0
+    requires_balance: false
+
+non_capabilities:
+  - capability: object_grasping
+    reason: Equipped with wheels and a front bumper cradle only; no arm or gripper exists to lift objects.
+    suggested_alternative: Use the front bumper cradle to push lightweight cubes/blocks across the floor, or inspect them with the camera mast.
+  - capability: expressive_gesture
+    reason: Non-humanoid chassis with no arms or waving limbs.
+    suggested_alternative: Signal attention by panning the camera mast or turning in place.
+  - capability: stairs_climbing
+    reason: Low-clearance 55mm differential wheels require flat indoor terrain.
+    suggested_alternative: Stay on flat floors and avoid ledges.
+
+named_poses:
+  - name: lookout_forward
+    description: Mast centered straight ahead.
+    duration_ms: 400
+    tags: [neutral, reset, scan]
+    angles_deg:
+      left_wheel: 0
+      right_wheel: 0
+      mast_pan: 0
+      mast_tilt: 0
+
+  - name: scan_left
+    description: Camera mast turned left 75° to inspect left flank.
+    duration_ms: 500
+    tags: [scan, perceive]
+    angles_deg:
+      left_wheel: 0
+      right_wheel: 0
+      mast_pan: 75
+      mast_tilt: 5
+
+  - name: scan_right
+    description: Camera mast turned right 75° to inspect right flank.
+    duration_ms: 500
+    tags: [scan, perceive]
+    angles_deg:
+      left_wheel: 0
+      right_wheel: 0
+      mast_pan: -75
+      mast_tilt: 5
+
+  - name: inspect_floor
+    description: Camera mast tilted downward to examine floor ahead.
+    duration_ms: 500
+    tags: [scan, floor]
+    angles_deg:
+      left_wheel: 0
+      right_wheel: 0
+      mast_pan: 0
+      mast_tilt: 38
+
+safety:
+  require_balance_check: false
+  min_com_margin_mm: -100.0
+  min_battery_pct: 15.0
+  max_joint_step_deg: 240.0
+  min_travel_ms: 200
+  allow_hardware_estop: true
+
+hardware:
+  protocol: simulated_rover
+  transports: [simulated]

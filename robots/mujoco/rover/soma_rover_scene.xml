@@ -1,0 +1,185 @@
+<mujoco model="soma_rover_2wd">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast" cone="elliptic"/>
+
+  <visual>
+    <global offwidth="1600" offheight="900" azimuth="145" elevation="-24"/>
+    <quality shadowsize="1536" offsamples="4"/>
+    <map znear="0.005" zfar="15"/>
+    <headlight diffuse="0.24 0.25 0.28" ambient="0.24 0.26 0.30" specular="0.10 0.10 0.10"/>
+    <rgba haze="0.06 0.09 0.14 1"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.12 0.12 0.12" rgb2="0.055 0.055 0.055" width="256" height="512"/>
+    <texture type="2d" name="desk_grid" builtin="checker" mark="edge"
+             rgb1="0.155 0.155 0.155" rgb2="0.138 0.138 0.138" markrgb="0.245 0.245 0.245"
+             width="256" height="256"/>
+    <material name="desk_mat" texture="desk_grid" texuniform="true" texrepeat="10 10" reflectance="0" specular="0.15"/>
+
+    <!-- SO-101 matching palette: safety yellow, servo charcoal, anodized aluminum, cyan optics -->
+    <material name="so101_yellow" rgba="1.0 0.82 0.12 1" specular="0.45" shininess="0.55"/>
+    <material name="so101_yellow_dark" rgba="0.88 0.68 0.08 1" specular="0.35" shininess="0.45"/>
+    <material name="servo_black" rgba="0.14 0.16 0.20 1" specular="0.30" shininess="0.40"/>
+    <material name="tire_rubber" rgba="0.09 0.10 0.12 1" specular="0.12" shininess="0.20"/>
+    <material name="metal_silver" rgba="0.62 0.66 0.72 1" specular="0.75" shininess="0.80"/>
+    <material name="sensor_cyan" rgba="0.13 0.83 0.93 1" specular="0.85" shininess="0.90"/>
+    <material name="lens_glass" rgba="0.05 0.18 0.28 1" specular="0.95" shininess="0.95"/>
+    <material name="led_green" rgba="0.13 0.85 0.42 1" specular="0.6" shininess="0.7"/>
+    <material name="mat_red_cube" rgba="0.93 0.27 0.27 1" specular="0.45" shininess="0.55"/>
+    <material name="mat_cyan_block" rgba="0.06 0.72 0.85 1" specular="0.45" shininess="0.55"/>
+    <material name="mat_goal_pad" rgba="0.13 0.77 0.37 0.45" specular="0.2" shininess="0.3"/>
+    <material name="mat_goal_rim" rgba="0.13 0.85 0.42 0.95" specular="0.3" shininess="0.4"/>
+    <material name="mat_obstacle" rgba="0.22 0.26 0.34 1" specular="0.25" shininess="0.35"/>
+    <material name="mat_cone_orange" rgba="0.96 0.48 0.14 1" specular="0.35" shininess="0.45"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0.85 -0.45 1.6" dir="-0.42 0.22 -1" diffuse="0.72 0.69 0.65" specular="0.35 0.35 0.35" directional="true"/>
+    <light castshadow="false" pos="-0.7 0.7 1.3" dir="0.3 -0.3 -0.8" diffuse="0.22 0.26 0.34" specular="0.15 0.15 0.18" directional="true"/>
+
+    <!-- Studio arena floor -->
+    <geom name="arena_floor" type="plane" size="3.0 3.0 0.05" pos="0 0 0"
+          material="desk_mat" friction="1.2 0.02 0.002"/>
+
+    <!-- Studio overview & top-down cameras -->
+    <camera name="sim_overview" pos="0.74 -0.64 0.50" xyaxes="0.66 0.75 0 -0.36 0.32 0.88" fovy="44"/>
+    <camera name="sim_top" pos="0.18 0.0 1.25" xyaxes="0 1 0 -1 0 0" fovy="52"/>
+
+    <!-- SOMA 2-WD Lidar Rover (SO-101 Color Family) -->
+    <body name="chassis" pos="0 0 0.058">
+      <joint name="rover_x" type="slide" axis="1 0 0" range="-1.5 1.5" damping="4.0"/>
+      <joint name="rover_y" type="slide" axis="0 1 0" range="-1.5 1.5" damping="4.0"/>
+      <joint name="rover_yaw" type="hinge" axis="0 0 1" damping="1.5"/>
+      <inertial pos="0 0 0.02" mass="2.3" diaginertia="0.02 0.025 0.035"/>
+
+      <!-- Lower structural servo-black tub -->
+      <geom name="lower_tub" type="box" size="0.125 0.088 0.018" pos="0 0 0.002" material="servo_black"/>
+      <!-- Chamfered front & rear skid bumpers + SO-101 yellow pusher cradle -->
+      <geom name="front_bumper_blk" type="box" size="0.016 0.092 0.014" pos="0.136 0 0.004" material="servo_black"/>
+      <geom name="front_bumper_ylw" type="box" size="0.008 0.088 0.016" pos="0.148 0 -0.014" material="so101_yellow" friction="0.4 0.01 0.001"/>
+      <geom name="front_pusher_l" type="box" size="0.022 0.006 0.014" pos="0.168 0.056 -0.016" material="so101_yellow" friction="0.3 0.01 0.001"/>
+      <geom name="front_pusher_r" type="box" size="0.022 0.006 0.014" pos="0.168 -0.056 -0.016" material="so101_yellow" friction="0.3 0.01 0.001"/>
+      <geom name="rear_bumper_blk" type="box" size="0.014 0.088 0.014" pos="-0.134 0 0.004" material="servo_black"/>
+
+      <!-- Dual front ultrasonic cliff/range transducer eyes -->
+      <geom name="us_left_ring" type="cylinder" size="0.011 0.006" pos="0.146 0.036 0.012" euler="0 1.5708 0" material="metal_silver"/>
+      <geom name="us_left_core" type="cylinder" size="0.007 0.007" pos="0.147 0.036 0.012" euler="0 1.5708 0" material="sensor_cyan"/>
+      <geom name="us_right_ring" type="cylinder" size="0.011 0.006" pos="0.146 -0.036 0.012" euler="0 1.5708 0" material="metal_silver"/>
+      <geom name="us_right_core" type="cylinder" size="0.007 0.007" pos="0.147 -0.036 0.012" euler="0 1.5708 0" material="sensor_cyan"/>
+
+      <!-- 4 aluminum deck standoffs -->
+      <geom name="standoff_fl" type="cylinder" size="0.006 0.018" pos="0.095 0.068 0.034" material="metal_silver"/>
+      <geom name="standoff_fr" type="cylinder" size="0.006 0.018" pos="0.095 -0.068 0.034" material="metal_silver"/>
+      <geom name="standoff_rl" type="cylinder" size="0.006 0.018" pos="-0.095 0.068 0.034" material="metal_silver"/>
+      <geom name="standoff_rr" type="cylinder" size="0.006 0.018" pos="-0.095 -0.068 0.034" material="metal_silver"/>
+
+      <!-- Internal LiPo battery & compute brick -->
+      <geom name="lipo_pack" type="box" size="0.068 0.048 0.014" pos="-0.025 0 0.030" material="servo_black"/>
+      <geom name="status_led_strip" type="box" size="0.005 0.042 0.004" pos="-0.139 0 0.014" material="led_green"/>
+
+      <!-- SO-101 Safety-Yellow upper armor deck + side fender rails -->
+      <geom name="upper_deck" type="box" size="0.118 0.084 0.009" pos="0 0 0.054" material="so101_yellow"/>
+      <geom name="deck_bevel_front" type="box" size="0.022 0.072 0.007" pos="0.122 0 0.049" euler="0 0.28 0" material="so101_yellow"/>
+      <geom name="deck_stripe_center" type="box" size="0.105 0.022 0.002" pos="-0.005 0 0.063" material="servo_black"/>
+      <geom name="fender_left" type="box" size="0.072 0.012 0.010" pos="0.0 0.095 0.044" material="so101_yellow_dark"/>
+      <geom name="fender_right" type="box" size="0.072 0.012 0.010" pos="0.0 -0.095 0.044" material="so101_yellow_dark"/>
+
+      <!-- Rear omni caster wheel -->
+      <geom name="caster_fork" type="cylinder" size="0.012 0.016" pos="-0.105 0 -0.024" material="metal_silver"/>
+      <geom name="caster_ball" type="sphere" size="0.019" pos="-0.105 0 -0.039" material="tire_rubber" friction="0.05 0.005 0.001"/>
+
+      <!-- 360-degree 2D LiDAR turret (rear-center deck) -->
+      <body name="lidar_turret" pos="-0.055 0 0.064">
+        <geom name="lidar_base" type="cylinder" size="0.036 0.012" pos="0 0 0.012" material="servo_black"/>
+        <geom name="lidar_collar" type="cylinder" size="0.038 0.004" pos="0 0 0.026" material="so101_yellow"/>
+        <geom name="lidar_band" type="cylinder" size="0.033 0.011" pos="0 0 0.038" material="sensor_cyan"/>
+        <geom name="lidar_cap" type="cylinder" size="0.036 0.006" pos="0 0 0.052" material="servo_black"/>
+        <geom name="lidar_cap_ring" type="cylinder" size="0.022 0.002" pos="0 0 0.058" material="so101_yellow"/>
+      </body>
+
+      <!-- Left Drive Wheel (chunky rubber tire + yellow SO-101 rim + metallic hub) -->
+      <body name="left_wheel_link" pos="0.015 0.118 -0.003">
+        <joint name="left_wheel" type="hinge" axis="0 1 0" damping="0.3"/>
+        <inertial pos="0 0 0" mass="0.35" diaginertia="0.001 0.001 0.001"/>
+        <geom name="lw_axle" type="cylinder" size="0.009 0.022" pos="0 -0.018 0" euler="1.5708 0 0" material="metal_silver"/>
+        <geom name="lw_tire" type="cylinder" size="0.055 0.022" euler="1.5708 0 0" material="tire_rubber" friction="0.05 0.005 0.001"/>
+        <geom name="lw_rim" type="cylinder" size="0.036 0.0235" euler="1.5708 0 0" material="so101_yellow"/>
+        <geom name="lw_hub" type="cylinder" size="0.015 0.025" euler="1.5708 0 0" material="servo_black"/>
+        <geom name="lw_spoke_a" type="box" size="0.033 0.0245 0.006" material="servo_black"/>
+        <geom name="lw_spoke_b" type="box" size="0.006 0.0245 0.033" material="servo_black"/>
+      </body>
+
+      <!-- Right Drive Wheel -->
+      <body name="right_wheel_link" pos="0.015 -0.118 -0.003">
+        <joint name="right_wheel" type="hinge" axis="0 1 0" damping="0.3"/>
+        <inertial pos="0 0 0" mass="0.35" diaginertia="0.001 0.001 0.001"/>
+        <geom name="rw_axle" type="cylinder" size="0.009 0.022" pos="0 0.018 0" euler="1.5708 0 0" material="metal_silver"/>
+        <geom name="rw_tire" type="cylinder" size="0.055 0.022" euler="1.5708 0 0" material="tire_rubber" friction="0.05 0.005 0.001"/>
+        <geom name="rw_rim" type="cylinder" size="0.036 0.0235" euler="1.5708 0 0" material="so101_yellow"/>
+        <geom name="rw_hub" type="cylinder" size="0.015 0.025" euler="1.5708 0 0" material="servo_black"/>
+        <geom name="rw_spoke_a" type="box" size="0.033 0.0245 0.006" material="servo_black"/>
+        <geom name="rw_spoke_b" type="box" size="0.006 0.0245 0.033" material="servo_black"/>
+      </body>
+
+      <!-- Pan-Tilt RGB Camera Mast (SO-101 Yellow brackets + Servo Black head + Cyan optics) -->
+      <body name="mast_base" pos="0.062 0 0.064">
+        <joint name="mast_pan" type="hinge" axis="0 0 1" range="-2.356 2.356" damping="0.3"/>
+        <inertial pos="0 0 0.045" mass="0.22" diaginertia="0.0004 0.0004 0.0004"/>
+        <geom name="mast_pedestal" type="cylinder" size="0.024 0.010" pos="0 0 0.010" material="servo_black"/>
+        <geom name="mast_pillar" type="cylinder" size="0.014 0.042" pos="0 0 0.054" material="so101_yellow"/>
+        <geom name="mast_yoke_l" type="box" size="0.012 0.005 0.018" pos="0 0.022 0.098" material="so101_yellow"/>
+        <geom name="mast_yoke_r" type="box" size="0.012 0.005 0.018" pos="0 -0.022 0.098" material="so101_yellow"/>
+
+        <body name="camera_head" pos="0 0 0.106">
+          <joint name="mast_tilt" type="hinge" axis="0 1 0" range="-0.785 1.047" damping="0.2"/>
+          <inertial pos="0.01 0 0" mass="0.18" diaginertia="0.0002 0.0002 0.0002"/>
+          <geom name="cam_body" type="box" size="0.024 0.034 0.018" pos="0.004 0 0" material="servo_black"/>
+          <geom name="cam_hood" type="box" size="0.026 0.036 0.005" pos="0.005 0 0.019" material="so101_yellow"/>
+          <geom name="cam_lens_bezel" type="cylinder" size="0.013 0.008" pos="0.029 0 0" euler="0 1.5708 0" material="metal_silver"/>
+          <geom name="cam_lens_glass" type="cylinder" size="0.010 0.009" pos="0.030 0 0" euler="0 1.5708 0" material="lens_glass"/>
+          <geom name="cam_led" type="sphere" size="0.0035" pos="0.029 0.022 0.008" material="sensor_cyan"/>
+          <!-- Live onboard rover camera (used as sim_wrist PiP in Studio!) -->
+          <camera name="sim_wrist" pos="0.042 0 0.0" xyaxes="0 -1 0 0 0 1" fovy="72"/>
+        </body>
+      </body>
+    </body>
+
+    <!-- Arena Props: Pushable Red Cube + Cyan Block + Green Goal Zone + Obstacles -->
+    <body name="green_goal_zone" pos="0.72 0.02 0.0">
+      <geom name="goal_pad" type="box" size="0.095 0.095 0.0015" pos="0 0 0.0015" material="mat_goal_pad" contype="0" conaffinity="0"/>
+      <geom name="goal_rim_px" type="box" size="0.004 0.095 0.003" pos="0.095 0 0.003" material="mat_goal_rim" contype="0" conaffinity="0"/>
+      <geom name="goal_rim_nx" type="box" size="0.004 0.095 0.003" pos="-0.095 0 0.003" material="mat_goal_rim" contype="0" conaffinity="0"/>
+      <geom name="goal_rim_py" type="box" size="0.095 0.004 0.003" pos="0 0.095 0.003" material="mat_goal_rim" contype="0" conaffinity="0"/>
+      <geom name="goal_rim_ny" type="box" size="0.095 0.004 0.003" pos="0 -0.095 0.003" material="mat_goal_rim" contype="0" conaffinity="0"/>
+    </body>
+
+    <body name="red_cube" pos="0.34 0.01 0.028">
+      <freejoint name="red_cube_free"/>
+      <inertial pos="0 0 0" mass="0.06" diaginertia="2.5e-5 2.5e-5 2.5e-5"/>
+      <geom name="red_cube_geom" type="box" size="0.028 0.028 0.028" material="mat_red_cube" friction="0.22 0.005 0.001"/>
+    </body>
+    <body name="cyan_block" pos="0.36 -0.22 0.025">
+      <freejoint name="cyan_block_free"/>
+      <inertial pos="0 0 0" mass="0.06" diaginertia="2.2e-5 2.2e-5 2.2e-5"/>
+      <geom name="cyan_block_geom" type="box" size="0.025 0.025 0.025" material="mat_cyan_block" friction="0.22 0.005 0.001"/>
+    </body>
+    <body name="obstacle_left" pos="0.58 0.34 0.055">
+      <geom name="obs_l_box" type="box" size="0.055 0.055 0.055" material="mat_obstacle"/>
+      <geom name="obs_l_stripe" type="box" size="0.056 0.056 0.008" pos="0 0 0.032" material="so101_yellow"/>
+    </body>
+    <body name="obstacle_right" pos="0.52 -0.36 0.045">
+      <geom name="obs_r_cyl" type="cylinder" size="0.036 0.045" material="mat_cone_orange"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="rover_x" joint="rover_x" kp="650" kv="45"/>
+    <position name="rover_y" joint="rover_y" kp="650" kv="45"/>
+    <position name="rover_yaw" joint="rover_yaw" kp="180" kv="20"/>
+    <position name="left_wheel" joint="left_wheel" kp="25" kv="3"/>
+    <position name="right_wheel" joint="right_wheel" kp="25" kv="3"/>
+    <position name="mast_pan" joint="mast_pan" kp="35" kv="4"/>
+    <position name="mast_tilt" joint="mast_tilt" kp="35" kv="4"/>
+  </actuator>
+</mujoco>

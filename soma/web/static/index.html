@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%23007acc' width='32' height='32' rx='5'/%3E%3Cpath d='M23 9H10V16H22V23H9' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E"/>
+  <title>SOMA Studio — Embodied Capability Protocol</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+
+      <div>
+        <div class="brand-name">SOMA <span class="brand-sub">Studio</span></div>
+
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <label class="ctrl-group">
+        <span class="ctrl-label">ROBOT</span>
+        <select aria-label="Robot" id="robot-select" class="select-input"></select>
+      </label>
+
+      <label class="ctrl-group" id="env-ctrl">
+        <span class="ctrl-label">SCENE</span>
+        <select aria-label="Scene" id="env-select" class="select-input">
+          <option value="marble_sort">Marble sort</option>
+          <option value="tabletop_blocks">Tabletop</option>
+          <option value="block_transfer">Block transfer</option>
+        </select>
+      </label>
+
+      <button id="btn-reset-ws" class="btn btn-ghost" title="Reset tabletop objects">Reset</button>
+      <button id="btn-shuffle-game" class="btn btn-ghost" title="Shuffle marbles in the source tray">Shuffle</button>
+
+      <nav class="switches" aria-label="Workspace panels">
+        <button class="btn" data-drawer="inspect" aria-controls="inspect" aria-expanded="false"><svg viewBox="0 0 16 16"><path d="M1 4h4m3 0h7M1 12h7m3 0h4"/><circle cx="6.5" cy="4" r="1.7"/><circle cx="9.5" cy="12" r="1.7"/></svg>Inspector</button>
+        <button class="btn" data-drawer="replay" aria-controls="trace-bar" aria-expanded="false"><svg viewBox="0 0 16 16"><path d="M2 7a6 6 0 1 1 1 5M2 2v5h5M8 4v4l3 2"/></svg>Replay</button>
+        <button class="btn" data-drawer="agent" aria-controls="agent" aria-expanded="false"><svg viewBox="0 0 16 16"><path d="M2 2h12v9H7l-4 3v-3H2zM5 5h6M5 8h4"/></svg>Agent</button>
+      </nav>
+      <button id="btn-estop" class="btn btn-estop" title="Immediate stop and torque disable">E-STOP</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT COLUMN: Capabilities, Joints/Bus, MCP Inspector -->
+    <section class="panel left-panel drawer" id="inspect" hidden><div class="drawer-head"><strong>Inspector</strong><button class="close-drawer" aria-label="Close Inspector">&#215;</button></div><div class="settings">      <label class="ctrl-group">
+        <span class="ctrl-label">PROFILE</span>
+        <select id="profile-select" class="select-input">
+          <option value="direct">direct</option>
+          <option value="compiled_jobs">compiled_jobs</option>
+          <option value="readonly">readonly</option>
+        </select>
+      </label>
+
+      <button id="btn-backend" class="btn btn-ghost" title="Toggle real MuJoCo 3D physics vs kinematic twin">MuJoCo 3D</button>
+      <button id="btn-import" class="btn btn-ghost" title="Import ROS URDF, UBTECH XML, or RCD YAML">+ URDF</button>
+</div><details class="readings"><summary>Telemetry</summary>      <div class="status-pill" id="status-rev" title="Monotonic fencing revision token">
+        <span id="rev-text">rev #1</span>
+      </div>
+
+      <div class="status-pill" id="status-dof">
+        <span class="pill-dot ok"></span>
+        <span id="dof-text">6/6 DOF</span>
+      </div>
+
+      <div class="status-pill" id="status-power">
+        <span id="power-text">7.4V · 96%</span>
+      </div>
+
+      <div class="hud-bar">
+        <div class="hud-pill" id="hud-primary">
+          <span class="hud-k">TCP</span>
+          <span class="hud-v" id="hud-tcp">(0.30, 0.00, 0.33)m</span>
+        </div>
+        <div class="hud-pill" id="hud-metric">
+          <span class="hud-k" id="hud-metric-k">REACH</span>
+          <span class="hud-v" id="hud-metric-v">373 / 410 mm</span>
+        </div>
+        <div class="hud-pill" id="hud-safety">
+          <span class="hud-k">SAFETY</span>
+          <span class="hud-v ok" id="hud-safety-v">CLEAR (+62mm)</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-k">GRIP / HOLD</span>
+          <span class="hud-v" id="hud-hold-v">Empty</span>
+        </div>
+      </div>
+          <div class="mj-overlay-tag" id="mj-contacts-tag">CONTACTS: 0 · t=0.00s</div>        <div class="viewer-title">
+          <span id="viewer-robot-name">LeRobot SO-101 Arm (6-DOF)</span>
+          <span class="sim-badge" id="viewer-mode-badge">MUJOCO PHYSICS</span>
+        </div>
+</details>
+      <div class="tabs">
+        <button class="tab active" data-tab="capabilities">Capabilities</button>
+        <button class="tab" data-tab="controls">Joints &amp; Bus</button>
+        <button class="tab" data-tab="mcp">MCP Tools</button>
+      </div>
+
+      <!-- Tab: Capabilities -->
+      <div class="tab-body active" id="tab-capabilities">
+        <div class="section-head">
+          <h3>Capabilities</h3>
+          <span class="micro-badge" id="aff-count">0</span>
+        </div>
+        <div id="affordance-list" class="card-stack"></div>
+
+        <div class="section-head">
+          <h3>Limitations</h3>
+        </div>
+        <div id="noncap-list" class="card-stack"></div>
+
+        <div class="section-head">
+          <h3>Simulate faults</h3>
+          <button id="btn-clear-faults" class="link-btn">Clear all</button>
+        </div>
+
+        <div class="chip-grid" id="fault-sensors"></div>
+        <div class="chip-grid" id="fault-joints"></div>
+        <div class="slider-row">
+          <div class="slider-label">
+            <span>Power Bus / Battery</span>
+            <strong id="bat-slider-val">96%</strong>
+          </div>
+          <input type="range" id="bat-slider" min="0" max="100" value="96" />
+        </div>
+      </div>
+
+      <!-- Tab: Joints & Hardware Bus -->
+      <div class="tab-body" id="tab-controls">
+        <div class="section-head">
+          <h3>Named Poses</h3>
+        </div>
+        <div class="pose-grid" id="named-poses"></div>
+
+        <div id="cartesian-box" class="sub-box">
+          <div class="section-head">
+            <h3>Target (m)</h3>
+          </div>
+          <div class="xyz-inputs">
+            <label>X <input type="number" id="ik-x" step="0.02" value="0.24" /></label>
+            <label>Y <input type="number" id="ik-y" step="0.02" value="0.09" /></label>
+            <label>Z <input type="number" id="ik-z" step="0.02" value="0.08" /></label>
+          </div>
+          <div class="btn-row">
+            <button id="btn-ik-preview" class="btn btn-ghost btn-sm">Preview IK</button>
+            <button id="btn-ik-move" class="btn btn-primary btn-sm">Move TCP</button>
+          </div>
+          <div id="ik-status" class="mini-status"></div>
+        </div>
+
+        <div class="section-head">
+          <h3>Actuated Joints</h3>
+        </div>
+        <div id="joint-sliders" class="joint-stack"></div>
+
+        <div class="section-head">
+          <h3>Bus monitor</h3>
+          <span class="micro-badge" id="proto-badge">STS3215</span>
+        </div>
+        <div id="packet-log" class="packet-log"></div>
+      </div>
+
+      <!-- Tab: MCP Inspector -->
+      <div class="tab-body" id="tab-mcp">
+        <div class="section-head">
+          <h3>MCP tools</h3>
+          <span class="micro-badge" id="mcp-count">0</span>
+        </div>
+
+        <div id="mcp-tools-list" class="card-stack"></div>
+
+        <div class="section-head">
+          <h3>MCP configuration</h3>
+          <button id="btn-copy-mcp" class="link-btn">Copy JSON</button>
+        </div>
+        <pre id="mcp-config-pre" class="code-box"></pre>
+
+        <div class="section-head">
+          <h3>Robot brief</h3>
+        </div>
+        <pre id="brief-pre" class="code-box brief-box"></pre>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN: 3D Digital Twin & Physics Canvas -->
+    <section class="panel center-panel">
+      <div class="viewer-toolbar">
+        <div class="view-btns">
+          <button class="btn-view active" id="mode-mujoco" data-mode="mujoco">Camera</button>
+          <button class="btn-view" id="mode-twin" data-mode="twin">3D Twin</button>
+          <button class="btn-view" id="show-wrist" hidden>Wrist</button>
+          <button class="btn-view twin-only hidden" data-view="iso">3/4</button>
+          <button class="btn-view twin-only hidden" data-view="front">Front</button>
+          <button class="btn-view twin-only hidden" data-view="side">Side</button>
+          <button class="btn-view twin-only hidden" data-view="top">Top</button>
+        </div>
+      </div>
+
+      <div id="game-hud" class="game-hud hidden">
+        <div class="game-stats">
+          <span class="g-pill green">Green <strong id="g-green">0/3</strong></span>
+          <span class="g-pill blue">Blue <strong id="g-blue">0/3</strong></span>
+          <span class="g-pill tray">Tray <strong id="g-tray">6</strong></span>
+          <span class="g-pill score">Score <strong id="g-score">0</strong></span>
+          <span id="g-victory" class="g-victory hidden">Sorted</span>
+        </div>
+        <div class="game-actions">
+          <button id="btn-sort-green" class="btn btn-sm btn-green">+1 Green</button>
+          <button id="btn-sort-blue" class="btn btn-sm btn-blue">+1 Blue</button>
+          <button id="btn-sort-all" class="btn btn-primary btn-sm">Sort all</button>
+        </div>
+        <div class="game-progress"><div id="g-progress-bar" class="game-progress-fill"></div></div>
+      </div>
+
+      <div class="canvas-wrap">
+        <div id="mujoco-view" class="mj-view">
+          <img id="cam-overview" class="mj-main-img" alt="MuJoCo overview camera" />
+          <div class="mj-pip">
+            <div class="mj-pip-label">Wrist</div><button class="hide-wrist" title="Hide wrist camera" aria-label="Hide wrist camera">&#215;</button>
+            <img id="cam-wrist" class="mj-pip-img" alt="Wrist camera" />
+            <div id="cam-wrist-offline" class="mj-pip-offline hidden">OFFLINE<br/>wrist_camera</div>
+          </div>
+
+        </div>
+        <canvas id="scene3d" class="hidden"></canvas>
+        <div id="safety-toast" class="safety-toast hidden"></div>
+      </div>
+
+      <div class="trace-bar" id="trace-bar" hidden>
+        <select aria-label="Replay" id="trace-select" class="select-input trace-select">
+          <option value="">No replays yet</option>
+        </select>
+        <button id="btn-trace-play" class="btn btn-ghost btn-sm" disabled>Play</button>
+        <input type="range" aria-label="Replay position" id="trace-scrubber" min="0" max="0" value="0" disabled />
+        <span id="trace-label" class="trace-lbl">0/0</span>
+        <button id="btn-trace-export" class="btn btn-ghost btn-sm" disabled>JSON</button><button class="close-drawer" aria-label="Close replay">&#215;</button>
+      </div>
+
+    </section>
+
+    <!-- RIGHT COLUMN: Embodied AI Agent Console -->
+    <section class="panel right-panel drawer" id="agent" hidden><div class="drawer-head"><strong>Agent</strong><button class="close-drawer" aria-label="Close Agent">&#215;</button></div>
+      <div class="provider-row">
+        <select aria-label="Planner" id="provider-select" class="select-input">
+          <option value="local">Local planner</option>
+          <option value="codex">Codex · ChatGPT</option>
+          <option value="gemini">Gemini API (function calling)</option>
+          <option value="openai">OpenAI API (tools)</option>
+          <option value="anthropic">Anthropic Claude (tools)</option>
+          <option value="ollama">Ollama (local LLM)</option>
+        </select>
+        <input type="password" id="api-key-input" class="text-input hidden" placeholder="API key (session only)" />
+        <div id="codex-settings" class="demo-settings hidden">
+          <input id="codex-model" class="text-input" aria-label="Codex model" placeholder="Model (optional)" />
+          <p id="codex-status" class="demo-status" role="status"></p>
+          <div class="demo-actions">
+            <button id="codex-login" class="btn btn-sm">Sign in</button>
+            <button id="codex-refresh" class="btn btn-ghost btn-sm">Refresh status</button>
+            <a id="codex-login-link" class="hidden" target="_blank" rel="noopener noreferrer">Open sign-in page</a>
+          </div>
+        </div>
+      </div>
+
+      <details class="scenario-wrap">
+        <summary>Examples</summary>
+        <div id="scenario-chips" class="scenario-chips"></div>
+      </details>
+
+      <section id="vision-demo" class="vision-demo hidden" aria-labelledby="vision-title">
+        <div class="demo-actions">
+          <h3 id="vision-title">Vision</h3>
+          <button id="vision-observe" class="btn btn-ghost btn-sm">Observe</button>
+          <button id="vision-sort" class="btn btn-primary btn-sm">Sort by camera</button>
+        </div>
+        <p id="vision-status" class="demo-status" role="status">Waiting for vision status…</p>
+        <details id="vision-details">
+          <summary>Details</summary>
+          <div class="vision-inspector">
+            <h4>Camera detections</h4>
+            <ul id="vision-detections"></ul>
+            <h4>Live trajectory <span class="demo-status">3D projection</span></h4>
+            <canvas id="vision-trajectory" width="560" height="160" role="img" aria-label="Robot trajectory"></canvas>
+            <p id="vision-path-status" class="demo-status"></p>
+            <h4>Verification and recovery</h4>
+            <p id="vision-attempts" class="demo-status"></p>
+            <ul id="vision-verification"></ul>
+            <h4>Learning history</h4>
+            <ul id="vision-history"></ul>
+          </div>
+        </details>
+      </section>
+      <p id="agent-tool-status" class="demo-status tool-status hidden" role="status"></p>
+
+      <div id="agent-feed" class="agent-feed">
+      </div>
+
+      <form id="agent-form" class="agent-input-row">
+        <input type="text" aria-label="Agent command" id="agent-input" class="text-input" placeholder="Ask the robot..." autocomplete="off" />
+        <button type="submit" id="btn-agent-send" class="btn btn-primary">Run</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- URDF / XML Import Modal -->
+  <div id="import-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Import robot</h3>
+        <button id="btn-close-import" class="link-btn">Close</button>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button id="btn-load-sample-urdf" class="btn btn-ghost btn-sm">Load Sample 3-DOF URDF</button>
+      </div>
+      <input type="text" id="import-filename" class="text-input" value="custom_arm.urdf" style="margin-bottom:8px;" />
+      <textarea id="import-textarea" class="code-textarea" placeholder="Paste <robot name='...'> URDF XML, <Motors> XML, or RCD YAML here..."></textarea>
+      <div id="import-error" class="mini-status err"></div>
+      <div class="btn-row" style="justify-content:flex-end; margin-top:10px;">
+        <button id="btn-submit-import" class="btn btn-primary">Compile &amp; Activate</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/viewer3d.js"></script>
+  <script src="/static/app.js"></script>
+  <script src="/static/workspace.js"></script>
+</body>
+</html>
